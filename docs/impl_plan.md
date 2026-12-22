@@ -144,6 +144,25 @@ All paths are prefixed with `/pinpad`.
 | POST | `/api/mock-hardware/doors/<room_code>/{unlock,lock,force-open,sensor-error,offline,online}` | `api.hardware` |
 | GET | `/api/monitoring/{summary,doors,occupancy,denied-events}` | `api.monitoring` |
 
+### Registry events — query parameters
+
+`GET /pinpad/api/registry/events` accepts `page`, `size`, `roomCode`, `eventType`,
+`decision`, `from` and `to`.
+
+- `page` (min 1, default 1) and `size` (1..200, default 25) are clamped, not rejected.
+- `from` and `to` take ISO-8601 datetimes. A date-only `to` (`YYYY-MM-DD`) includes the whole
+  named day. A timed `to` includes events up to that instant. A date-only `from` starts at
+  midnight. Empty `from` or `to` is ignored. Timezone offsets are not handled.
+- An unreadable `page`, `size`, `from` or `to` (including an empty `page` or `size`) answers
+  **400** with `error = "invalid_parameter"` and `details.parameter` set to the first failing
+  name, checked in the order page, size, from, to:
+
+```jsonc
+// GET /pinpad/api/registry/events?page=abc
+// 400
+{ "error": "invalid_parameter", "message": "...", "details": { "parameter": "page" } }
+```
+
 ### Access attempt — request / responses
 
 ```jsonc
