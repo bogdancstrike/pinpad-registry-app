@@ -9,12 +9,14 @@ from src.domain.models import AccessEvent, Person, Room
 
 
 def register_granted(db: Session, *, room: Room, person: Person, event_type: str,
-                     entered_code: str, door_state_before: dict, door_state_after: dict) -> AccessEvent:
+                     entered_code: str, door_state_before: dict, door_state_after: dict,
+                     timestamp: datetime | None = None) -> AccessEvent:
     event = AccessEvent(
         person_id=person.id,
         room_id=room.id,
         event_type=event_type,
         decision="GRANTED",
+        created_at=timestamp or datetime.utcnow(),
         reason=None,
         raw_code_masked=mask_entered_code(entered_code),
         door_state_before=door_state_before,

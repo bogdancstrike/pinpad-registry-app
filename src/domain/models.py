@@ -80,7 +80,7 @@ class RoomPresence(Base):
         UUID(as_uuid=True), ForeignKey("rooms.id", ondelete="CASCADE"), nullable=False
     )
     entered_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), nullable=False)
-    exited_at: Mapped[datetime | None] = mapped_column(DateTime)
+    exited_at: Mapped[datetime | None] = mapped_column(DateTime, index=True)
     active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
 
