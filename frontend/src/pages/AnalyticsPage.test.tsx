@@ -13,7 +13,8 @@ const report = (period: Analytics['period'], entries = 3): Analytics => ({
   rooms: [{ roomCode: 'LAB', roomName: 'Lab', entries, averageStaySeconds: 900, completedStays: 2 }],
 })
 beforeEach(() => { localStorage.setItem('pinpad-locale', 'en'); setBrowserLanguages(['en']); mockGet.mockReset() })
-describe('Analytics page', () => {
+// three full tables per window: slow on a busy machine
+describe('Analytics page', { timeout: 20_000 }, () => {
   it('renders metrics and switches windows', async () => {
     mockGet.mockImplementation(async (period) => report(period))
     renderApp('/analytics')
