@@ -23,6 +23,11 @@ class ValidationError(PinpadError):
     code = "validation_error"
 
 
+class BadRequestError(PinpadError):
+    status_code = 400
+    code = "invalid_parameter"
+
+
 class NotFoundError(PinpadError):
     status_code = 404
     code = "not_found"
