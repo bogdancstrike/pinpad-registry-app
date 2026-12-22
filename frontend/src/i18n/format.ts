@@ -28,3 +28,15 @@ export function formatDateTimeUtc(value?: string | null): string {
   const cfg = findLocale(activeCode()) ?? findLocale(DEFAULT_LOCALE)!
   return dayjs.utc(value).format(cfg.dateTimeFormat)
 }
+
+// Durations below one minute retain their own label; otherwise round before splitting.
+export function formatDuration(seconds: number): string {
+  if (seconds < 60) return i18n.t('duration.lessThanMinute')
+  const minutes = Math.round(seconds / 60)
+  const hours = Math.floor(minutes / 60)
+  const remainder = minutes % 60
+  return [
+    hours ? i18n.t('duration.hours', { value: formatNumber(hours) }) : '',
+    remainder ? i18n.t('duration.minutes', { value: formatNumber(remainder) }) : '',
+  ].filter(Boolean).join(' ')
+}

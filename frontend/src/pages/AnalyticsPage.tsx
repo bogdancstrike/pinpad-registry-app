@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Alert, Button, Card, Empty, Segmented, Space, Spin, Table, Tag, Typography, theme } from 'antd'
 import { useTranslation } from 'react-i18next'
 import { getAnalytics, type AnalyticsPeriod } from '@/api'
-import { formatDateTimeUtc, formatNumber } from '@/i18n/format'
+import { formatDateTimeUtc, formatDuration, formatNumber } from '@/i18n/format'
 import { translateApiError, translateReason } from '@/i18n/errors'
 
 export function AnalyticsPage() {
@@ -37,7 +37,7 @@ export function AnalyticsPage() {
         <Card title={t('analytics.rooms')}><Table size="small" rowKey={(r) => r.roomCode ?? '__unknown__'} pagination={false} dataSource={data.rooms} locale={{ emptyText: <Empty description={t('analytics.noRooms')} /> }} columns={[
           { title: t('common.room'), render: (_, r) => r.roomCode ? <span>{r.roomName} <Tag>{r.roomCode}</Tag></span> : t('analytics.unknownRoom') },
           { title: t('analytics.entries'), dataIndex: 'entries', render: (v: number) => formatNumber(v) },
-          { title: t('analytics.averageStay'), dataIndex: 'averageStaySeconds', render: (v: number | null) => v === null ? '—' : t('analytics.seconds', { count: formatNumber(v) }) },
+          { title: t('analytics.averageStay'), dataIndex: 'averageStaySeconds', render: (v: number | null) => v === null ? '—' : formatDuration(v) },
           { title: t('analytics.completedStays'), dataIndex: 'completedStays', render: (v: number) => formatNumber(v) },
         ]} /></Card>
       </>}

@@ -19,7 +19,7 @@ describe('Analytics page', () => {
     renderApp('/analytics')
     expect(await screen.findByText('Lab')).toBeInTheDocument()
     expect(screen.getByText('The room PIN is incorrect.')).toBeInTheDocument()
-    expect(screen.getByText('900 seconds')).toBeInTheDocument()
+    expect(screen.getByText('15 min')).toBeInTheDocument()
     expect(screen.getByText('2026-06-02 12:00:00')).toBeInTheDocument()
     await userEvent.click(screen.getByText('Last 24 hours'))
     await waitFor(() => expect(mockGet).toHaveBeenCalledWith('24h'))

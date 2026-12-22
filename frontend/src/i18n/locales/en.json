@@ -184,7 +184,9 @@
   "analytics.noDenials": "No denials in this period",
   "analytics.noRooms": "No room activity in this period",
   "analytics.unspecified": "Unspecified",
-  "analytics.seconds": "{{count}} seconds",
   "analytics.range": "Time range (UTC)",
-  "analytics.retry": "Retry"
+  "analytics.retry": "Retry",
+  "duration.lessThanMinute": "less than a minute",
+  "duration.hours": "{{value}} h",
+  "duration.minutes": "{{value}} min"
 }
