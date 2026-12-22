@@ -1,9 +1,12 @@
 """Append-only registry / audit events + query helpers."""
-from datetime import datetime
+import re
+from datetime import date, datetime, timedelta
+from typing import Optional
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from src.common.errors import BadRequestError
 from src.common.security import mask_entered_code
 from src.domain.models import AccessEvent, Person, Room
 
@@ -76,10 +79,43 @@ def _serialize(event: AccessEvent, person: Person | None, room: Room | None) -> 
     }
 
 
+_DATE_ONLY = re.compile(r"\d{4}-\d{2}-\d{2}")
+
+
+def _parse_int(value, name: str, default: int) -> int:
+    """Read a paging value; an absent value takes the default, an unreadable one is a 400."""
+    if value is None:
+        return default
+    if isinstance(value, int):
+        return value
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        raise BadRequestError(f"{name} must be an integer", details={"parameter": name})
+
+
+def _parse_bound(value: Optional[str], name: str) -> Optional[datetime]:
+    """Read a from/to value. Empty means no bound. A date-only value is read as midnight."""
+    if not value:
+        return None
+    try:
+        if _DATE_ONLY.fullmatch(value):
+            return datetime.combine(date.fromisoformat(value), datetime.min.time())
+        return datetime.fromisoformat(value)
+    except ValueError:
+        raise BadRequestError(f"{name} must be a date or a datetime", details={"parameter": name})
+
+
 def list_events(db: Session, *, room_code: str | None = None, person_code: str | None = None,
                 event_type: str | None = None, decision: str | None = None,
                 date_from: str | None = None, date_to: str | None = None,
-                page: int = 1, size: int = 25) -> dict:
+                page=1, size=25) -> dict:
+    # Parse every input before any query: order is page, size, from, to.
+    page = _parse_int(page, "page", 1)
+    size = _parse_int(size, "size", 25)
+    lower = _parse_bound(date_from, "from")
+    upper = _parse_bound(date_to, "to")
+
     stmt = (
         select(AccessEvent, Person, Room)
         .outerjoin(Person, Person.id == AccessEvent.person_id)
@@ -98,10 +134,14 @@ def list_events(db: Session, *, room_code: str | None = None, person_code: str |
         conditions.append(AccessEvent.event_type == event_type)
     if decision:
         conditions.append(AccessEvent.decision == decision)
-    if date_from:
-        conditions.append(AccessEvent.created_at >= datetime.fromisoformat(date_from))
-    if date_to:
-        conditions.append(AccessEvent.created_at <= datetime.fromisoformat(date_to))
+    if lower is not None:
+        conditions.append(AccessEvent.created_at >= lower)
+    if upper is not None:
+        if _DATE_ONLY.fullmatch(date_to):
+            # A date-only `to` covers the whole named day: strictly before the next midnight.
+            conditions.append(AccessEvent.created_at < upper + timedelta(days=1))
+        else:
+            conditions.append(AccessEvent.created_at <= upper)
 
     for cond in conditions:
         stmt = stmt.where(cond)
