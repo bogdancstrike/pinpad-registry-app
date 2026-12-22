@@ -1,4 +1,6 @@
 import dayjs from 'dayjs'
+import utc from 'dayjs/plugin/utc'
+dayjs.extend(utc)
 import i18n from './index'
 import { findLocale, DEFAULT_LOCALE } from './config'
 
@@ -19,4 +21,10 @@ export function formatNumber(value: number | string): string {
   if (typeof value === 'string') return value
   const cfg = findLocale(activeCode()) ?? findLocale(DEFAULT_LOCALE)!
   return new Intl.NumberFormat(cfg.numberLocale).format(value)
+}
+
+export function formatDateTimeUtc(value?: string | null): string {
+  if (!value) return '—'
+  const cfg = findLocale(activeCode()) ?? findLocale(DEFAULT_LOCALE)!
+  return dayjs.utc(value).format(cfg.dateTimeFormat)
 }

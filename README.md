@@ -146,6 +146,7 @@ SQLite database. No Docker containers or running services are required.
 2. **Pinpad → Server Room** → `12340023` → **GRANTED · ENTER** → *"You are in
    Server Room. Exit?"*.
 3. **Registry** — the ENTER event appears with masked code `****0023`.
+   **Analytics** shows entries over time, denial reasons, and room rankings for rolling UTC windows.
 4. Confirm **exit** → **GRANTED · EXIT** (registry now shows the pair).
 5. `99990023` → **DENIED · INVALID_ROOM_PIN**.
 6. **Door Simulator** → set Server Room *offline* → `12340023` → **ERROR ·

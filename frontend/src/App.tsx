@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next'
 import { useThemeStore } from './stores/themeStore'
 import { LanguageSwitcher } from './components/LanguageSwitcher'
 import { applyInitialLocale } from './i18n'
+import { AnalyticsPage } from './pages/AnalyticsPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { PeoplePage } from './pages/PeoplePage'
 import { RoomsPage } from './pages/RoomsPage'
@@ -36,6 +37,7 @@ const NAV_ITEMS: NavEntry[] = [
   { key: '/permissions', labelKey: 'nav.permissions', icon: <SafetyCertificateOutlined /> },
   { type: 'divider' as const, key: 'd2' },
   { key: '/registry', labelKey: 'nav.registry', icon: <AuditOutlined /> },
+  { key: '/analytics', labelKey: 'nav.analytics', icon: <LineChartOutlined /> },
   { key: '/monitoring', labelKey: 'nav.monitoring', icon: <LineChartOutlined /> },
   { key: '/hardware', labelKey: 'nav.hardware', icon: <ApiOutlined /> },
 ]
@@ -127,6 +129,7 @@ function Shell() {
             <Route path="/rooms" element={<RoomsPage />} />
             <Route path="/permissions" element={<PermissionsPage />} />
             <Route path="/registry" element={<RegistryPage />} />
+            <Route path="/analytics" element={<AnalyticsPage />} />
             <Route path="/monitoring" element={<MonitoringPage />} />
             <Route path="/hardware" element={<DoorSimulatorPage />} />
             <Route path="*" element={<Navigate to="/dashboard" replace />} />

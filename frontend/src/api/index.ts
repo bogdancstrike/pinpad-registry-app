@@ -154,3 +154,17 @@ export const getOccupancy = () =>
   apiClient.get<ListResponse<Occupant>>('/api/monitoring/occupancy').then((r) => r.data.items)
 export const getDeniedEvents = () =>
   apiClient.get<ListResponse<AccessEvent>>('/api/monitoring/denied-events').then((r) => r.data.items)
+
+// ── Analytics ─────────────────────────────────────────────────────────────
+export type AnalyticsPeriod = '24h' | '7d' | '30d'
+export interface Analytics {
+  period: AnalyticsPeriod
+  start: string
+  end: string
+  bucketSeconds: number
+  entriesOverTime: { start: string; entries: number }[]
+  denialsByReason: { reason: string; count: number }[]
+  rooms: { roomCode: string | null; roomName: string | null; entries: number; averageStaySeconds: number | null; completedStays: number }[]
+}
+export const getAnalytics = (period: AnalyticsPeriod) =>
+  apiClient.get<Analytics>('/api/analytics', { params: { period } }).then((r) => r.data)
