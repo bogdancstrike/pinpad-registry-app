@@ -8,6 +8,7 @@
   the existing clamping.
 - Date parameters (`from`, `to`): a value matching `YYYY-MM-DD` exactly is a date. For `from`
   it means start of that day (as today). For `to` it means `created_at < (date + 1 day)`.
-  Any other value is read with `datetime.fromisoformat`; if that fails, or the value carries a
-  UTC offset (the stored timestamps are naive), it raises `BadRequestError` for that parameter.
+  Any other value is read with `datetime.fromisoformat` exactly as today; if that fails it raises
+  `BadRequestError` for that parameter. Values it accepts (including offsets) keep their current handling,
+  so valid requests are unchanged.
 - The validation runs before any database query.

@@ -22,7 +22,7 @@ The body SHALL carry the error code `invalid_parameter` and `details.parameter` 
 - **THEN** the response status is 400 and `details.parameter` is `page`
 
 ### Requirement: Unreadable dates are rejected with 400
-`from` and `to` SHALL accept an ISO-8601 date (`YYYY-MM-DD`) or date-time without a UTC offset.
+`from` and `to` SHALL accept any date or date-time that `datetime.fromisoformat` reads today (for example `YYYY-MM-DD` or `YYYY-MM-DDTHH:MM:SS`).
 Any other value SHALL answer 400 with `invalid_parameter` and `details.parameter` naming `from` or `to`.
 
 #### Scenario: Relative word as from
@@ -35,10 +35,6 @@ Any other value SHALL answer 400 with `invalid_parameter` and `details.parameter
 - **WHEN** a client requests `GET /pinpad/api/registry/events?to=2026-02-30`
 - **THEN** the response status is 400 and `details.parameter` is `to`
 
-#### Scenario: Date with UTC offset
-- **GIVEN** the registry holds events
-- **WHEN** a client requests `GET /pinpad/api/registry/events?from=2026-12-01T00:00:00Z`
-- **THEN** the response status is 400 and `details.parameter` is `from`
 
 ### Requirement: A date-only to includes the whole day
 When `to` is a date only, events created at any time on that date SHALL be included.
