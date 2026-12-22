@@ -108,6 +108,12 @@
     },
 
     {
+      "namespace": "pinpad", "operation_name": "daily_report", "model_name": "Empty",
+      "request_method": ["GET"], "api_url": "/api/reports/daily",
+      "exec_method": { "module_name": "src.api.reports", "method_name": "daily" }
+    },
+
+    {
       "namespace": "pinpad", "operation_name": "registry_events", "model_name": "Empty",
       "request_method": ["GET"], "api_url": "/api/registry/events",
       "exec_method": { "module_name": "src.api.registry", "method_name": "list_events" }

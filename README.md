@@ -163,6 +163,7 @@ All paths are prefixed with `/pinpad`.
 | `GET/POST/PUT/DELETE` | `/api/people` · `/api/rooms` · `/api/permissions` | Admin CRUD |
 | `GET` | `/api/pinpad/{roomCode}/hints` | Demo cheat-sheet (PIN + permitted people) |
 | `GET` | `/api/analytics` | Rolling UTC analytics; `period` is `24h`, `7d` (default), or `30d` |
+| `GET` | `/api/reports/daily` | Daily UTC report; requires a completed `date=YYYY-MM-DD` |
 | `GET` | `/api/registry/events` | Filterable, paginated audit log |
 | `GET` | `/api/monitoring/{summary,doors,occupancy,denied-events}` | Dashboard data |
 | `GET/POST` | `/api/mock-hardware/doors/...` | Inspect / drive mock doors |

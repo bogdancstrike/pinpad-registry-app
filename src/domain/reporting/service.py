@@ -79,3 +79,84 @@ def analytics(db, period="7d", *, now=None):
                                   "entries": total} for i, total in enumerate(buckets)],
             "denialsByReason": [{"reason": reason, "count": total} for reason, total in denials],
             "rooms": ordered}
+
+
+def daily_report(db, date, *, now=None):
+    """Report a completed UTC calendar day using current dimension labels."""
+    import re
+    from datetime import date as calendar_date, time
+    from src.domain.models import Person
+
+    try:
+        if not isinstance(date, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
+            raise ValueError
+        day = calendar_date.fromisoformat(date)
+        clock = utc_naive(now if now is not None else datetime.now(timezone.utc))
+        if day >= clock.date():
+            raise ValueError
+    except ValueError:
+        raise ValidationError("A completed UTC date is required.", details={"field": "date"})
+    start = datetime.combine(day, time.min)
+    end = start + timedelta(days=1)
+    events = select(AccessEvent.room_id, AccessEvent.person_id, AccessEvent.created_at,
+                    AccessEvent.decision, AccessEvent.event_type, AccessEvent.reason).where(
+        AccessEvent.created_at >= start, AccessEvent.created_at < end).subquery()
+    entry = (events.c.decision == 'GRANTED') & (events.c.event_type == 'ENTER')
+    exit_ = (events.c.decision == 'GRANTED') & (events.c.event_type == 'EXIT')
+    denial = events.c.decision == 'DENIED'
+    whitespace_removed = Person.department
+    for char in ' \t\n\r\v\f':
+        whitespace_removed = func.replace(whitespace_removed, char, '')
+    department = case((whitespace_removed == '', None), else_=Person.department)
+
+    def timestamp(value):
+        if value is None:
+            return None
+        if isinstance(value, str):
+            value = datetime.fromisoformat(value)
+        return iso_utc(value)
+
+    def build(by_room):
+        dimension = (Room.id, Room.code, Room.name) if by_room else (department,)
+        source = (events.outerjoin(Room, Room.id == events.c.room_id) if by_room else
+                  events.outerjoin(Person, Person.id == events.c.person_id))
+        rows = {}
+
+        def get_row(key):
+            if key not in rows:
+                labels = ({'roomCode': key[1], 'roomName': key[2]} if by_room else
+                          {'department': key[0]})
+                rows[key] = {**labels, 'entries': 0, 'exits': 0, 'denialsByReason': [],
+                             'peopleStillInside': [], 'firstEntryAt': None, 'lastEntryAt': None}
+            return rows[key]
+
+        counts = select(*dimension, func.sum(case((entry, 1), else_=0)),
+                        func.sum(case((exit_, 1), else_=0)),
+                        func.min(case((entry, events.c.created_at))),
+                        func.max(case((entry, events.c.created_at)))).select_from(source).where(
+                            entry | exit_ | denial).group_by(*dimension)
+        n = len(dimension)
+        for row in db.execute(counts):
+            item = get_row(tuple(row[:n]))
+            item.update(entries=int(row[n]), exits=int(row[n + 1]),
+                        firstEntryAt=timestamp(row[n + 2]), lastEntryAt=timestamp(row[n + 3]))
+        reason = func.coalesce(events.c.reason, 'UNSPECIFIED')
+        reasons = select(*dimension, reason, func.count()).select_from(source).where(denial).group_by(
+            *dimension, reason).order_by(func.count().desc(), reason)
+        for row in db.execute(reasons):
+            get_row(tuple(row[:n]))['denialsByReason'].append({'reason': row[n], 'count': int(row[n + 1])})
+        stay_source = RoomPresence.__table__.join(Person, Person.id == RoomPresence.person_id)
+        if by_room:
+            stay_source = stay_source.outerjoin(Room, Room.id == RoomPresence.room_id)
+        occupants = select(*dimension, Person.id, Person.person_code, Person.full_name).select_from(
+            stay_source).where(RoomPresence.entered_at < end,
+                               (RoomPresence.exited_at.is_(None)) | (RoomPresence.exited_at >= end)).distinct()
+        for row in db.execute(occupants):
+            get_row(tuple(row[:n]))['peopleStillInside'].append(
+                {'personCode': row[n + 1], 'personName': row[n + 2]})
+        for item in rows.values():
+            item['peopleStillInside'].sort(key=lambda person: (person['personName'], person['personCode']))
+        label = 'roomCode' if by_room else 'department'
+        return sorted(rows.values(), key=lambda item: (item[label] is None, item[label] or ''))
+
+    return {'date': date, 'timeZone': 'UTC', 'byRoom': build(True), 'byDepartment': build(False)}
