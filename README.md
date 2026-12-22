@@ -115,6 +115,12 @@ make frontend           # http://localhost:5173 (proxies /pinpad → :5000)
 make frontend-test      # Vitest + React Testing Library suite
 ```
 
+## Backend tests
+
+Run `make test` from the repository root. It creates `.venv`, installs the
+backend dependencies and pytest, and runs the domain suite against an in-memory
+SQLite database. No Docker containers or running services are required.
+
 ## 🎬 Try it — demo data & codes
 
 | Person | Code | Room | PIN |
