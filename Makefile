@@ -50,7 +50,7 @@ seed:
 	$(PYTHON) scripts/seed.py
 
 # ── Quality ──────────────────────────────────────────────────────────────────
-test:
+test: install
 	$(PYTHON) -m pytest tests/ -v --tb=short
 
 lint:
