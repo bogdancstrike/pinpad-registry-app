@@ -60,13 +60,15 @@ Example response to `GET /pinpad/api/analytics?period=24h` (23 zero buckets omit
 **GET `/pinpad/api/reports/daily?date=YYYY-MM-DD`** requires a valid, completed UTC calendar
 date. Missing, malformed, impossible, current, and future dates return 422. HTTP 200 returns
 `date`, `timeZone`, `byRoom`, and `byDepartment`. Both sections report entries, exits,
-denials by reason, unique people still inside, and nullable first/last entry timestamps.
+denials by reason, a `peopleStillInside` array of `{personCode, personName}` objects, and
+nullable first/last entry timestamps.
 
 - Count day events from UTC midnight through the next midnight, exclusive. End-of-day occupancy
   means present immediately before the cutoff. Select stays with `entered_at < end` and
   `(exited_at IS NULL OR exited_at >= end)`, including overnight stays and later exits.
-  Count distinct person IDs within each group. A person inside two rooms counts once in each
-  room and once in their department.
+  Deduplicate by person ID within each group. A person inside two rooms appears once in each
+  room and once in their department. Sort by person name ascending, then person code
+  ascending. Return an empty array when nobody is still inside.
 - Resolve room names and departments from the current records. Group whitespace-only and
   missing departments, and events without a known person, under a null department. Keep
   events with unresolved rooms in a null room group. Translate both null labels in the UI.
@@ -84,11 +86,13 @@ Example response to `GET /pinpad/api/reports/daily?date=2026-06-02`.
   "date": "2026-06-02", "timeZone": "UTC",
   "byRoom": [{"roomCode": "LAB", "roomName": "Lab", "entries": 3, "exits": 2,
               "denialsByReason": [{"reason": "INVALID_ROOM_PIN", "count": 2}],
-              "peopleStillInside": 1, "firstEntryAt": "2026-06-02T12:05:00Z",
+              "peopleStillInside": [{"personCode": "0023", "personName": "Test Person"}],
+              "firstEntryAt": "2026-06-02T12:05:00Z",
               "lastEntryAt": "2026-06-02T12:35:00Z"}],
   "byDepartment": [{"department": "Engineering", "entries": 3, "exits": 2,
                     "denialsByReason": [{"reason": "INVALID_ROOM_PIN", "count": 2}],
-                    "peopleStillInside": 1, "firstEntryAt": "2026-06-02T12:05:00Z",
+                    "peopleStillInside": [{"personCode": "0023", "personName": "Test Person"}],
+                    "firstEntryAt": "2026-06-02T12:05:00Z",
                     "lastEntryAt": "2026-06-02T12:35:00Z"}]
 }
 ```
@@ -185,6 +189,8 @@ Example body `{"personCode":"0023"}` and response for the alert above.
   bucket table, a reason/count table, and a room ranking table with average duration and sample count.
 - `DailyReportPage` defaults to yesterday UTC. A date picker sends its selected calendar label
   as `YYYY-MM-DD`. Two instances of a shared report table render room and department metrics.
+  In both tables, show the names in `peopleStillInside` in response order alongside the
+  count derived from the array length. Include both in print.
   Print the loaded report with `window.print()` and print CSS that hides the app shell controls,
   removes scroll/height limits, repeats table headers, and displays the date and UTC label.
   Render all rows for print and enable printing only for a successfully loaded selected date.
@@ -207,9 +213,11 @@ and Testing Library with `frontend/src/test/renderApp.tsx` and mocked API calls.
 2. **Analytics page.** Test switching windows, stale-response isolation, rendering, and
    loading/error/empty states.
 3. **Daily Report API.** Test midnight entries and exits, a later exit, carry-in with zero events,
-   multi-room distinct people, missing dimensions, and date validation.
+   missing dimensions, and date validation. Assert occupant codes and names, sort order
+   (including tied names), empty arrays, and deduplication for multi-room occupants.
 4. **Daily Report page.** Test date selection and stub `window.print` to verify that both complete
-   tables and the selected date are rendered when printing is available.
+   tables and the selected date are rendered when printing is available. Verify that both
+   tables show the occupant names in order and the count derived from the array length.
 5. **Door alerts and acknowledgment.** Ship the migration, lifecycle hooks, routes, and panel
    together. Test each simulator transition and access-path door change, repeated observations,
    recovery, recurrence, acknowledgment replay and conflict, deletion, and transaction rollback.
