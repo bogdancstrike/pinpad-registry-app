@@ -4,6 +4,8 @@ Splits the composed code, validates, mocks the door unlock, determines
 ENTER/EXIT, updates presence, and writes a registry event. The whole flow
 runs inside the caller's transaction (get_db commits on return).
 """
+from datetime import datetime, timezone
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -75,18 +77,19 @@ def execute(db: Session, payload: dict) -> dict:
                 "door": door_before,
             }
 
+        timestamp = datetime.now(timezone.utc).replace(tzinfo=None)
         with span("access.presence") as ps:
             event_type = presence_service.resolve_event_type(db, person.id, room.id)
             ps.set_attribute("access.event_type", event_type)
             if event_type == "ENTER":
-                presence_service.mark_entered(db, person.id, room.id)
+                presence_service.mark_entered(db, person.id, room.id, timestamp=timestamp)
             else:
-                presence_service.mark_exited(db, person.id, room.id)
+                presence_service.mark_exited(db, person.id, room.id, timestamp=timestamp)
 
         with span("access.registry_write"):
             event = registry_service.register_granted(
                 db, room=room, person=person, event_type=event_type, entered_code=entered_code,
-                door_state_before=door_before, door_state_after=door_after,
+                door_state_before=door_before, door_state_after=door_after, timestamp=timestamp,
             )
 
         root.set_attribute("access.decision", "GRANTED")

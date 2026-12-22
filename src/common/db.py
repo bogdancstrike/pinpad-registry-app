@@ -19,6 +19,8 @@ _engine = create_engine(
     pool_timeout=Config.DB_POOL_TIMEOUT,
     pool_pre_ping=True,
     future=True,
+    **({"connect_args": {"options": "-c timezone=UTC"}}
+       if Config.DATABASE_URL.startswith(("postgresql", "postgres:")) else {}),
 )
 
 _SessionFactory = sessionmaker(bind=_engine, autoflush=False, autocommit=False, future=True)

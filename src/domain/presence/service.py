@@ -21,18 +21,19 @@ def resolve_event_type(db: Session, person_id, room_id) -> str:
     return "EXIT" if _active(db, person_id, room_id) else "ENTER"
 
 
-def mark_entered(db: Session, person_id, room_id) -> RoomPresence:
-    presence = RoomPresence(person_id=person_id, room_id=room_id, active=True)
+def mark_entered(db: Session, person_id, room_id, *, timestamp=None) -> RoomPresence:
+    presence = RoomPresence(person_id=person_id, room_id=room_id, active=True,
+                            entered_at=timestamp or datetime.utcnow())
     db.add(presence)
     db.flush()
     return presence
 
 
-def mark_exited(db: Session, person_id, room_id) -> RoomPresence | None:
+def mark_exited(db: Session, person_id, room_id, *, timestamp=None) -> RoomPresence | None:
     presence = _active(db, person_id, room_id)
     if presence:
         presence.active = False
-        presence.exited_at = datetime.utcnow()
+        presence.exited_at = timestamp or datetime.utcnow()
         db.flush()
     return presence
 
