@@ -1,5 +1,7 @@
 from contextlib import contextmanager
 from datetime import datetime, timedelta
+from decimal import Decimal
+from types import SimpleNamespace
 from io import StringIO
 import importlib
 
@@ -65,6 +67,30 @@ def test_aggregates_and_boundaries(db, setup_access):
         {'roomCode': None, 'roomName': None, 'entries': 1, 'averageStaySeconds': None, 'completedStays': 0},
     ]
 
+
+
+def test_decimal_stay_average(db, setup_access, monkeypatch):
+    room, person, _ = setup_access
+    db.add(RoomPresence(room_id=room.id, person_id=person.id,
+                        entered_at=NOW - timedelta(seconds=2),
+                        exited_at=NOW - timedelta(seconds=1), active=False))
+    db.flush()
+    execute = db.execute
+    calls = 0
+
+    def execute_with_decimal(*args, **kwargs):
+        nonlocal calls
+        calls += 1
+        result = execute(*args, **kwargs)
+        if calls == 4:
+            rows = result.all()
+            return SimpleNamespace(all=lambda: [(*row[:4], Decimal('1.5')) for row in rows])
+        return result
+
+    monkeypatch.setattr(db, 'execute', execute_with_decimal)
+    result = analytics(db, '24h', now=NOW)
+    assert result['rooms'][0]['averageStaySeconds'] == 2
+    assert result['rooms'][0]['completedStays'] == 1
 
 def test_handler_and_validation(db, monkeypatch):
     @contextmanager

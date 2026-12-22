@@ -70,7 +70,7 @@ def analytics(db, period="7d", *, now=None):
     for room_id, code, name, total, average in stay_rows:
         row = rooms.setdefault(room_id, {"roomCode": code, "roomName": name, "entries": 0,
                                          "averageStaySeconds": None, "completedStays": 0})
-        row.update(averageStaySeconds=int(average + 0.5), completedStays=total)
+        row.update(averageStaySeconds=int(float(average) + 0.5), completedStays=total)
     ordered = sorted(rooms.values(), key=lambda row: (row["roomCode"] is None,
                                                        -row["entries"], row["roomCode"] or ""))
     return {"period": period, "start": iso_utc(start), "end": iso_utc(end),
